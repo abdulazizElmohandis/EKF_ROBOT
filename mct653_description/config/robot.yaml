@@ -1,0 +1,44 @@
+# =============================================================================
+#  MCT653 differential-drive robot -- single source of truth for geometry and
+#  for the *raw* (noise-free) sensor rates produced by Gazebo.
+#
+#  Consumers:
+#    * urdf/mct653_robot.urdf.xacro   (via xacro.load_yaml)
+#    * sensor_noise node              (loaded on the parameter server as /robot)
+#
+#  The raw rates below are the "hardware" rates. The rates actually seen by the
+#  EKF are configured per experiment in mct653_sim/config/sensor_noise.yaml and
+#  must be <= these values (the noise node down-samples).
+# =============================================================================
+
+chassis:
+  length: 0.80        # [m] along x (forward)
+  width: 0.50         # [m] along y
+  height: 0.20        # [m]
+  mass: 30.0          # [kg]
+
+wheel:
+  radius: 0.19        # [m] (diameter 0.38 m, similar to the legacy Weednix tyre)
+  width: 0.08         # [m]
+  mass: 2.0           # [kg]
+  separation: 0.60    # [m] distance between left and right wheel contact lines
+  mu: 1.0             # Coulomb friction of the tyre
+  torque: 40.0        # [N m] max wheel torque used by the diff-drive plugin
+  acceleration: 1.0   # [m/s^2] wheel-rim acceleration limit (0 = unlimited;
+                      #  unlimited steps make the tyres slip)
+
+caster:               # two frictionless spheres (front/rear) for static stability
+  radius: 0.05        # [m]
+  x_offset: 0.30      # [m] +/- x position of the casters from base_link
+  ground_clearance: 0.002  # [m] casters float 2 mm above the ground so the drive
+                           #     wheels carry the weight (full traction); the
+                           #     casters only catch small pitch motions.
+
+raw_sensors:          # Gazebo plugin update rates (noise-free outputs)
+  ground_truth_rate: 100.0   # [Hz] p3d ground-truth pose/twist
+  odom_rate: 100.0           # [Hz] wheel-encoder odometry (diff-drive plugin)
+  imu_rate: 100.0            # [Hz]
+  gps_rate: 20.0             # [Hz]
+  imu_xyz: [0.0, 0.0, 0.05]  # [m] IMU position in base_link
+  gps_xyz: [0.0, 0.0, 0.40]  # [m] antenna position in base_link (kept at x=y=0,
+                             #     see README "GPS antenna placement")

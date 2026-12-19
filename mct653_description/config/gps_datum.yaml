@@ -1,0 +1,13 @@
+# =============================================================================
+#  Geodetic datum of the simulated field (origin of the Gazebo world / map).
+#
+#  This ONE file is read by:
+#    * the Gazebo GPS plugin (urdf, via xacro.load_yaml)  -> lat/lon generation
+#    * navsat_transform_node (loaded into its namespace)  -> lat/lon -> map
+#  so the simulated GPS and the estimator can never disagree about the origin.
+#
+#  Format is navsat_transform's `datum` parameter: [latitude_deg, longitude_deg,
+#  yaw_rad]. yaw = 0 means the map frame is aligned with ENU (x = East,
+#  y = North), which is also how the Gazebo world is defined (REP-103/REP-105).
+# =============================================================================
+datum: [29.977628787385314, 30.947833209897937, 0.0]

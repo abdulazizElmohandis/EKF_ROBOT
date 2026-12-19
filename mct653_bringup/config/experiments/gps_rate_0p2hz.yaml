@@ -1,0 +1,5 @@
+# Sparse GPS: one fix every 5 s.
+experiment_name: gps_rate_0p2hz
+sensor_noise:
+  gps:
+    rate: 0.2

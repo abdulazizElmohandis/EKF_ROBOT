@@ -1,0 +1,101 @@
+# =============================================================================
+#  sensor_noise -- DEFAULT experimental sensor parameters (baseline experiment)
+#
+#  Loaded into the private namespace of the `sensor_noise` node. Any key can be
+#  overridden by an experiment file (mct653_bringup/config/experiments/*.yaml)
+#  under the top-level key `sensor_noise:`.
+#
+#  Two kinds of parameters per sensor -- keep them apart:
+#    * TRUE noise  : what is actually injected into the measurements.
+#    * `assumed`   : the covariance written into each message, i.e. what the
+#                    EKF *believes*. robot_localization uses message covariances,
+#                    so this is THE knob for "assumed measurement covariance".
+#  Baseline: assumed covariance == the WHITE part of the true noise (a consistent
+#  filter for white noise; systematic / slowly varying errors are NOT in it, a
+#  realistic modelling gap). Mis-specify on purpose to study consistency.
+#
+#  DEFAULTS = the 'field' variant (agricultural robot: wheel slip + drifting
+#  magnetometer heading). The old benign setup is kept as the 'ideal_lab'
+#  variant: mct653_bringup/config/variants/ideal_lab.yaml (slip = 0, no yaw drift).
+#
+#  Units: SI (m, s, rad). Rates must be <= the raw rates in
+#  mct653_description/config/robot.yaml (odom/imu 100 Hz, gps 20 Hz).
+# =============================================================================
+
+# Master seed. Each sensor draws from its own independent stream derived from
+# it, so changing one sensor's configuration never alters another's noise.
+# Overridden by the `seed:=N` launch argument when N >= 0.
+seed: 42
+
+# --------------------------------------------------------------------------- #
+#  Wheel odometry  (noise model applied per wheel; see noise_models.py)
+#    v_i' = v_i (1 + k_i) + N(0, wheel_speed_noise_std^2)
+#    k_i  = {left,right}_scale_error + N(0, scale_error_std^2)  (drawn once per run)
+#    s_i  = per-wheel slip ratio (see `slip` below; v_i' uses 1 + k_i - s_i)
+#  White speed noise alone averages out (cm-level drift); the calibration error
+#  k_i is what makes dead reckoning drift like a real robot (~1 % of distance).
+# --------------------------------------------------------------------------- #
+odom:
+  rate: 20.0                    # [Hz]
+  wheel_speed_noise_std: 0.02   # [m/s] white noise on each wheel rim speed
+  scale_error_std: 0.01         # [-] random per-run tyre calibration error (1 %)
+  left_scale_error: 0.0         # [-] fixed systematic gain error (0.01 = +1 %)
+  right_scale_error: 0.0        # [-]
+  # Wheel slip (field): s_i = s_run_i + g_i(t); run offset ~ N(0, run_std^2) once
+  # per run (soil / load of that run) + Gauss-Markov (gm_std, gm_tau) for
+  # traction changing along the path. Small light robot, unloaded, on firm to
+  # moderately soft field soil: mean slip of a few %, variation about 2-3 %.
+  # These are reasoned engineering ranges, NOT fitted to data; see README
+  # "Realism parameters" and the sensitivity check (x0.5 / x2).
+  slip:
+    run_std: 0.02               # [-] per-wheel, per run
+    gm_std: 0.03                # [-] stationary std of the time-varying part
+    gm_tau: 8.0                 # [s] correlation time (~4 m of travel at 0.5 m/s)
+  assumed:                      # twist covariance reported to the EKF (white + slip variance)
+    # Derived, not tuned: vx = mean of 2 wheels, wz = difference / separation.
+    #   vx_std = sqrt( (sigma_w/sqrt2)^2 + (v*gm_std/sqrt2)^2 ),  v = 0.5 m/s
+    #   wz_std = sqrt( (sqrt2*sigma_w/b)^2 + (sqrt2*v*gm_std/b)^2 ), b = 0.6 m
+    # The per-run calibration/slip offsets are systematic and NOT included
+    # (they are not white noise) -- a realistic modelling gap.
+    vx_std: 0.0176
+    vy_std: 0.001               # non-holonomic constraint (vy = 0), fused as a pseudo-measurement
+    wz_std: 0.0589
+
+# --------------------------------------------------------------------------- #
+#  IMU  (AHRS-style absolute yaw + gyro + accelerometer)
+# --------------------------------------------------------------------------- #
+imu:
+  rate: 50.0                    # [Hz]
+  yaw_noise_std: 0.0175         # [rad] white noise on absolute yaw (~1 deg)
+  yaw_bias: 0.0                 # [rad] constant heading offset (e.g. magnetic disturbance)
+  # Magnetometer-style heading drift (field): Gauss-Markov bias on absolute yaw
+  # from motors, steel parts and soil/ferrous disturbances. Typical uncalibrated
+  # low-cost AHRS heading error is a few degrees: 3 deg std, slow (2 min) variation.
+  yaw_drift_std: 0.0524         # [rad] stationary std (3 deg); 0 = ideal AHRS
+  yaw_drift_tau: 120.0          # [s] correlation time
+  rollpitch_noise_std: 0.0035   # [rad]
+  gyro_noise_std: 0.005         # [rad/s] white noise (all axes)
+  gyro_bias_initial_std: 0.0    # [rad/s] std of the initial gyro bias (per seed)
+  gyro_bias_walk_std: 0.0       # [rad/s/sqrt(s)] gyro bias random walk
+  accel_noise_std: 0.05         # [m/s^2]
+  assumed:
+    yaw_std: 0.0552             # [rad] = sqrt(1 deg white^2 + 3 deg drift^2): a user who knows
+                                #   the AHRS spec inflates heading uncertainty to its total std
+    rollpitch_std: 0.0035       # [rad]
+    angular_velocity_std: 0.005 # [rad/s]
+    linear_acceleration_std: 0.05  # [m/s^2]
+
+# --------------------------------------------------------------------------- #
+#  GNSS  (position error in local ENU metres)
+#    error = white N(0, horizontal_noise_std^2) + Gauss-Markov bias (bias_std, bias_tau)
+# --------------------------------------------------------------------------- #
+gps:
+  rate: 1.0                     # [Hz]
+  horizontal_noise_std: 1.0     # [m] white, per axis (E, N)
+  vertical_noise_std: 2.0       # [m]
+  bias_std: 0.0                 # [m] stationary std of the correlated error (0 = off)
+  bias_tau: 60.0                # [s] correlation time of the correlated error
+  assumed:                      # NavSatFix.position_covariance (DIAGONAL_KNOWN)
+    horizontal_std: 1.0         # [m]
+    vertical_std: 2.0           # [m]
+  # outages: see gps_outages.yaml (loaded into sensor_noise/gps/outages)

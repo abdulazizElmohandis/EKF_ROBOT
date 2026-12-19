@@ -1,0 +1,70 @@
+<!--
+  LIVE mode - the whole pipeline in one go, with Gazebo in the loop.
+  Good for demos, debugging and tuning. For statistically valid Monte Carlo
+  studies prefer the two-stage reference/replay workflow (README).
+
+    roslaunch mct653_bringup live.launch gui:=true rviz:=true
+    roslaunch mct653_bringup live.launch experiment:=$(rospack find mct653_bringup)/config/experiments/gps_outage_60s.yaml seed:=3 record:=true bag:=/tmp/run.bag
+-->
+<launch>
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="true"/>
+  <arg name="trajectory" default="lawnmower"/>
+  <arg name="experiment" default="$(find mct653_bringup)/config/experiments/baseline.yaml"/>
+  <arg name="seed" default="-1"/>
+  <arg name="use_gps" default="true"/>
+  <arg name="record" default="false"/>
+  <arg name="bag" default="$(env HOME)/mct653_live.bag"/>
+  <arg name="end_on_done" default="false" doc="Shut everything down when the trajectory ends"/>
+
+  <!-- Gazebo starts PAUSED; start_when_ready unpauses once all nodes are up. -->
+  <include file="$(find mct653_description)/launch/gazebo.launch">
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="true"/>
+  </include>
+  <node name="start_when_ready" pkg="mct653_bringup" type="start_when_ready.py" output="screen">
+    <param name="mode" value="gazebo"/>
+    <param name="wait_for_model" value="mct653_robot"/>
+    
+    <!-- الحالة 1: GPS شغال وبدون تسجيل -->
+    <rosparam if="$(eval arg('use_gps') and not arg('record'))" param="wait_for_nodes">
+      [robot_state_publisher, sensor_noise, ekf_local, trajectory_follower, param_snapshot, navsat_transform, ekf_global]
+    </rosparam>
+
+    <!-- الحالة 2: GPS شغال ومعاه تسجيل -->
+    <rosparam if="$(eval arg('use_gps') and arg('record'))" param="wait_for_nodes">
+      [robot_state_publisher, sensor_noise, ekf_local, trajectory_follower, param_snapshot, navsat_transform, ekf_global, recorder]
+    </rosparam>
+
+    <!-- الحالة 3: بدون GPS وبدون تسجيل -->
+    <rosparam if="$(eval not arg('use_gps') and not arg('record'))" param="wait_for_nodes">
+      [robot_state_publisher, sensor_noise, ekf_local, trajectory_follower, param_snapshot]
+    </rosparam>
+
+    <!-- الحالة 4: بدون GPS ومعاه تسجيل -->
+    <rosparam if="$(eval not arg('use_gps') and arg('record'))" param="wait_for_nodes">
+      [robot_state_publisher, sensor_noise, ekf_local, trajectory_follower, param_snapshot, recorder]
+    </rosparam>
+  </node>
+  <include file="$(find mct653_sim)/launch/sensor_noise.launch">
+    <arg name="seed" value="$(arg seed)"/>
+  </include>
+  <include file="$(find mct653_localization)/launch/localization.launch">
+    <arg name="use_gps" value="$(arg use_gps)"/>
+  </include>
+  <include file="$(find mct653_sim)/launch/trajectory.launch">
+    <arg name="trajectory" value="$(arg trajectory)"/>
+    <arg name="required" value="$(arg end_on_done)"/>
+  </include>
+
+  <!-- Experiment overrides: loaded LAST so they take precedence over defaults. -->
+  <rosparam command="load" file="$(arg experiment)"/>
+
+  <node name="param_snapshot" pkg="mct653_bringup" type="param_snapshot.py"/>
+  <include if="$(arg record)" file="$(find mct653_bringup)/launch/record.launch">
+    <arg name="profile" value="results"/>
+    <arg name="bag" value="$(arg bag)"/>
+  </include>
+
+  <include if="$(arg rviz)" file="$(find mct653_bringup)/launch/rviz.launch"/>
+</launch>

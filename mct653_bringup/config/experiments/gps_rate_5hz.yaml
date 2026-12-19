@@ -1,0 +1,5 @@
+# Fast GPS: 5 fixes per second.
+experiment_name: gps_rate_5hz
+sensor_noise:
+  gps:
+    rate: 5.0

@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<!--
+  MCT653 open field: a flat, obstacle-free 400 m x 400 m plane.
+
+  * World frame = ROS "map" frame = local ENU at the GPS datum
+    (x = East, y = North, z = Up). The datum itself lives in
+    mct653_description/config/gps_datum.yaml; spherical_coordinates below are
+    kept identical for completeness (Gazebo's own GPS sensor is not used).
+  * Deliberately feature-poor (no meshes, no shadows) so the simulator runs at
+    real-time factor 1 with headroom, which keeps sensor timing clean.
+-->
+<sdf version="1.6">
+  <world name="open_field">
+
+    <physics name="ode_1ms" default="true" type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <gravity>0 0 -9.81</gravity>
+      <ode>
+        <solver><type>quick</type><iters>50</iters><sor>1.3</sor></solver>
+        <constraints><cfm>0.0</cfm><erp>0.2</erp>
+          <contact_max_correcting_vel>100.0</contact_max_correcting_vel>
+          <contact_surface_layer>0.001</contact_surface_layer></constraints>
+      </ode>
+    </physics>
+
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>29.977628787385314</latitude_deg>
+      <longitude_deg>30.947833209897937</longitude_deg>
+      <elevation>0.0</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.70 0.80 0.95 1</background>
+      <shadows>false</shadows>
+      <grid>false</grid>
+    </scene>
+
+    <include><uri>model://sun</uri></include>
+
+    <model name="field_ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>400 400</size></plane></geometry>
+          <surface>
+            <friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry><plane><normal>0 0 1</normal><size>400 400</size></plane></geometry>
+          <material>
+            <script>
+              <uri>file://media/materials/scripts/gazebo.material</uri>
+              <name>Gazebo/Grass</name>
+            </script>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <gui fullscreen="0">
+      <camera name="user_camera">
+        <pose>-12 -12 10 0 0.55 0.785</pose>
+      </camera>
+    </gui>
+
+  </world>
+</sdf>

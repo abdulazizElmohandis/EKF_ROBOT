@@ -1,0 +1,39 @@
+<!--
+  STAGE 1 - record a reference run in Gazebo (done once per trajectory).
+
+  Gazebo + robot + trajectory follower; records ground truth and RAW
+  (noise-free) sensors. The run ends by itself when the trajectory is done
+  (trajectory_follower is required="true"), which closes the bag.
+
+  Usually invoked via:  rosrun mct653_bringup run_experiment.py reference ...
+-->
+<launch>
+  <arg name="trajectory" default="lawnmower"/>
+  <arg name="bag" doc="Output bag path (absolute)"/>
+  <arg name="gui" default="false"/>
+
+  <!-- Gazebo starts PAUSED; start_when_ready unpauses once all nodes are up. -->
+  <include file="$(find mct653_description)/launch/gazebo.launch">
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="true"/>
+  </include>
+  <node name="start_when_ready" pkg="mct653_bringup" type="start_when_ready.py" output="screen">
+    <param name="mode" value="gazebo"/>
+    <param name="wait_for_model" value="mct653_robot"/>
+    <rosparam param="wait_for_nodes">[robot_state_publisher, trajectory_follower, reference_param_snapshot, recorder]</rosparam>
+  </node>
+
+  <include file="$(find mct653_sim)/launch/trajectory.launch">
+    <arg name="trajectory" value="$(arg trajectory)"/>
+    <arg name="required" value="true"/>
+  </include>
+
+  <node name="reference_param_snapshot" pkg="mct653_bringup" type="param_snapshot.py">
+    <param name="topic" value="/reference/params"/>
+  </node>
+
+  <include file="$(find mct653_bringup)/launch/record.launch">
+    <arg name="profile" value="reference"/>
+    <arg name="bag" value="$(arg bag)"/>
+  </include>
+</launch>

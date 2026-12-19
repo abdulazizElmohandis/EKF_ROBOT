@@ -1,0 +1,14 @@
+<!--
+  Repeatable trajectory execution (closed loop on ground truth, or open loop).
+  required="true": when the trajectory finishes (exit_on_done) the run ends.
+-->
+<launch>
+  <arg name="trajectory" default="lawnmower" doc="Name of a file in mct653_sim/config/trajectories/"/>
+  <arg name="trajectory_file" default="$(find mct653_sim)/config/trajectories/$(arg trajectory).yaml"/>
+  <arg name="required" default="true"/>
+
+  <node name="trajectory_follower" pkg="mct653_sim" type="trajectory_follower.py"
+        output="screen" required="$(arg required)">
+    <rosparam command="load" file="$(arg trajectory_file)"/>
+  </node>
+</launch>

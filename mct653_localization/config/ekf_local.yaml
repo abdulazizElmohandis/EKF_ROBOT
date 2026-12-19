@@ -1,0 +1,11 @@
+# =============================================================================
+#  ekf_local -- DEAD-RECKONING BASELINE (wheel odometry + IMU, no GPS)
+#  Loaded after ekf_common.yaml.
+#
+#  world_frame = odom: estimates odom -> base_footprint and publishes that TF.
+#  Because the robot starts at the map origin, odom and map coincide at t = 0,
+#  so this estimate is directly comparable with ground truth (map frame).
+#  Output: /ekf/local/odometry
+# =============================================================================
+world_frame: odom
+publish_tf: true

@@ -1,0 +1,20 @@
+# Open-loop timed velocity profile: list of [v (m/s), w (rad/s), duration (s sim)].
+# No feedback at all -- the commanded inputs are identical in every run.
+type: open_loop
+open_loop:
+  segments:
+    - [0.5, 0.0, 20.0]
+    - [0.5, 0.3, 10.47]   # ~180 deg left arc
+    - [0.5, 0.0, 20.0]
+    - [0.5, -0.3, 10.47]  # ~180 deg right arc
+    - [0.5, 0.0, 10.0]
+# ---- common to all trajectory types ----
+start_delay: 5.0          # [s sim] wait after ground truth appears (EKFs settle at rest)
+control_rate: 50.0        # [Hz]
+post_done_duration: 3.0   # [s sim] keep recording, robot stopped, after the goal
+exit_on_done: true        # end the run (node is required=true in the launch files)
+controller:               # pure pursuit on ground truth
+  speed: 0.5              # [m/s] nominal forward speed
+  lookahead: 1.0          # [m]
+  max_angular_speed: 0.8  # [rad/s]
+  goal_tolerance: 0.3     # [m]

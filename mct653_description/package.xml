@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>mct653_description</name>
+  <version>1.0.0</version>
+  <description>
+    MCT653 planar differential-drive robot (URDF/xacro), noise-free Gazebo sensor
+    plugins (ground truth, wheel odometry, IMU, GNSS) and the open-field world.
+  </description>
+  <maintainer email="abdulaziz@todo.todo">abdulaziz</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>hector_gazebo_plugins</exec_depend>
+</package>

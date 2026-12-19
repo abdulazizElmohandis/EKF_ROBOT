@@ -1,0 +1,23 @@
+# No absolute heading: both EKFs fuse only the gyro yaw rate (imu0 yaw = false),
+# with a drifting gyro bias. Dead-reckoning heading now drifts without bound;
+# in the fused filter, heading becomes observable only through GPS + motion.
+experiment_name: gyro_only_heading
+sensor_noise:
+  imu:
+    gyro_bias_initial_std: 0.002   # [rad/s]
+    gyro_bias_walk_std: 0.0002     # [rad/s/sqrt(s)]
+ekf_local:
+  imu0_config: [false, false, false,
+                false, false, false,
+                false, false, false,
+                false, false, true,
+                false, false, false]
+ekf_global:
+  imu0_config: [false, false, false,
+                false, false, false,
+                false, false, false,
+                false, false, true,
+                false, false, false]
+# Custom 3-state EKF (offline layer): predict with gyro z, no absolute yaw update.
+ekf3:
+  use_imu_yaw: false

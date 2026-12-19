@@ -1,0 +1,14 @@
+# Polyline through explicit map-frame waypoints [x, y] (origin is prepended).
+type: waypoints
+waypoints:
+  points: [[20.0, 0.0], [20.0, 10.0], [0.0, 10.0], [0.0, 0.0]]
+# ---- common to all trajectory types ----
+start_delay: 5.0          # [s sim] wait after ground truth appears (EKFs settle at rest)
+control_rate: 50.0        # [Hz]
+post_done_duration: 3.0   # [s sim] keep recording, robot stopped, after the goal
+exit_on_done: true        # end the run (node is required=true in the launch files)
+controller:               # pure pursuit on ground truth
+  speed: 0.5              # [m/s] nominal forward speed
+  lookahead: 1.0          # [m]
+  max_angular_speed: 0.8  # [rad/s]
+  goal_tolerance: 0.3     # [m]

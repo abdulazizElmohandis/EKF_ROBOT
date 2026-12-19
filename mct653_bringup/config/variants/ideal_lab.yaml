@@ -1,0 +1,12 @@
+# VARIANT 'ideal_lab': the original benign setup (no wheel slip, ideal absolute
+# heading). Merged UNDER an experiment preset by run_experiment.py
+# (--variant ideal_lab). Reproduces the first study (data/results/ideal_lab).
+# The 'field' variant is simply the defaults in mct653_sim/config/sensor_noise.yaml.
+variant_name: ideal_lab
+sensor_noise:
+  odom:
+    slip: {run_std: 0.0, gm_std: 0.0, gm_tau: 8.0}
+    assumed: {vx_std: 0.0141, vy_std: 0.001, wz_std: 0.0471}
+  imu:
+    yaw_drift_std: 0.0
+    assumed: {yaw_std: 0.0175}

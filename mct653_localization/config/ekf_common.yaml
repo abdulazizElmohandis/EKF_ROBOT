@@ -1,0 +1,116 @@
+# =============================================================================
+#  Settings SHARED by both EKF instances (loaded first, then ekf_local.yaml or
+#  ekf_global.yaml). Sharing them guarantees that the dead-reckoning baseline
+#  and the GPS-fused filter differ ONLY in the GPS input -- a controlled
+#  comparison.
+#
+#  robot_localization state vector (15):
+#    [x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az]
+#  *_config arrays use the same order (true = fuse that variable).
+#
+#  Measurement noise is NOT set here: robot_localization uses each message's
+#  covariance, which is the `assumed` block of mct653_sim/config/sensor_noise.yaml.
+# =============================================================================
+
+# [Hz] filter output rate. 30 Hz is above every sensor rate except the IMU and
+# the 20 Hz CSV grid. robot_localization warns ("Failed to meet update rate")
+# when a cycle runs > 1 period late in SIM time; 30 Hz tolerates ~33 ms of
+# scheduling jitter of the replayed clock, 50 Hz only ~20 ms.
+frequency: 30.0
+sensor_timeout: 0.1        # [s] predict-only cycle if no measurement for this long
+two_d_mode: true           # planar robot: z, roll, pitch (and their rates) clamped to 0
+transform_time_offset: 0.0
+transform_timeout: 0.0
+print_diagnostics: true    # /diagnostics
+debug: false
+publish_acceleration: false
+reset_on_time_jump: false
+predict_to_current_time: false
+
+map_frame: map
+odom_frame: odom
+base_link_frame: base_footprint
+
+# ---- Sensor 0: wheel odometry (body-frame velocities only) ----
+# Fusing vx, vy(=0, non-holonomic) and vyaw. Odometry *pose* is never fused:
+# it is an integral of the same velocities and would double-count them.
+odom0: /sensors/noisy/odom
+odom0_config: [false, false, false,
+               false, false, false,
+               true,  true,  false,
+               false, false, true,
+               false, false, false]
+odom0_queue_size: 20
+odom0_nodelay: true
+odom0_differential: false
+odom0_relative: false
+
+# ---- Sensor 1: IMU ----
+# Default: absolute yaw (AHRS / magnetometer heading) + gyro yaw rate.
+# For a GYRO-ONLY heading (yaw drifts, much harder dead-reckoning case) set the
+# 6th entry (yaw) to false -- override it in an experiment file, e.g.
+#   ekf_local:  {imu0_config: [false,false,false, false,false,false, ...]}
+#   ekf_global: {imu0_config: [...same...]}
+imu0: /sensors/noisy/imu
+imu0_config: [false, false, false,
+              false, false, true,
+              false, false, false,
+              false, false, true,
+              false, false, false]
+imu0_queue_size: 50
+imu0_nodelay: true
+imu0_differential: false
+imu0_relative: false
+imu0_remove_gravitational_acceleration: true   # only relevant if accelerations are fused
+
+use_control: false
+
+# ---- Process noise Q (continuous-time spectral densities; robot_localization
+#      multiplies by dt every prediction step) ----
+# Tuned for this robot, NOT the robot_localization defaults: the defaults use
+# 0.05 m^2/s on x and y, which inflates P to ~0.25 m^2 after 5 s standing still
+# and makes both filters strongly under-confident (NEES << dof).
+#   x, y   1e-4 m^2/s     position follows from fused velocities; Q only covers
+#                         unmodelled effects (~1 cm/sqrt(s) random walk)
+#   yaw    1e-4 rad^2/s   heading follows from fused yaw / yaw rate
+#   vx, vy 0.025          ~0.16 m/s/sqrt(s): accelerations of a 0.5 m/s robot
+#   vyaw   0.02           ~0.14 rad/s/sqrt(s): turn-rate changes
+# z, roll, pitch and their rates are irrelevant in two_d_mode. Q is part of the
+# estimator design: vary it in experiment files like any other parameter.
+#                          x     y     z     ro    pi    yaw   vx     vy     vz    vro   vpi   vyaw  ax    ay    az
+process_noise_covariance: [1e-4, 0,    0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    1e-4, 0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0.06, 0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0.03, 0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0.03, 0,    0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    1e-4, 0,     0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0.025, 0,     0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0.025, 0,    0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0.04, 0,    0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0,    0.01, 0,    0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0,    0,    0.01, 0,    0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0,    0,    0,    0.02, 0,    0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0.01, 0,    0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0.01, 0,
+                           0,    0,    0,    0,    0,    0,    0,     0,     0,    0,    0,    0,    0,    0,    0.015]
+
+# ---- Initial state & covariance P0 ----
+# The robot is spawned exactly at the map origin, yaw 0, at rest, so the
+# initial state is known: zero state, small P0. (Needed for meaningful NEES at t=0.)
+initial_state: [0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0,  0.0, 0.0, 0.0]
+#                             x     y     z     ro    pi    yaw   vx    vy    vz    vro   vpi   vyaw  ax    ay    az
+initial_estimate_covariance: [1e-6, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    1e-6, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    1e-6, 0,    0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    1e-6, 0,    0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    1e-6, 0,    0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-6, 0,    0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,    0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9, 0,
+                              0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    0,    1e-9]

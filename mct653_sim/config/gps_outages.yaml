@@ -1,0 +1,17 @@
+# =============================================================================
+#  GPS outage schedule (default: none). Loaded into sensor_noise/gps/outages.
+#
+#  windows: list of [start, end] in SECONDS SINCE EXPERIMENT START, i.e. since
+#           /experiment/start_time published by trajectory_follower when the
+#           robot starts driving. Windows must not overlap. Example:
+#             windows: [[60.0, 120.0], [200.0, 230.0]]
+#  mode:    no_fix -> keep publishing NavSatFix at the GPS rate with
+#                     status = STATUS_NO_FIX and NaN position (receiver
+#                     reporting "no fix"; navsat_transform ignores these)
+#           drop   -> publish nothing during the outage (receiver silent)
+#
+#  Either way, /sensors/gps/outage_status (mct653_sim/GpsOutageStatus) flags
+#  every GPS tick, so outage periods are explicit in the recorded data.
+# =============================================================================
+windows: []
+mode: no_fix

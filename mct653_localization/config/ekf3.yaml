@@ -1,0 +1,15 @@
+# =============================================================================
+#  Custom 3-state EKF  x = [x, y, theta]  (Layer 1, offline; mct653_sim/ekf3.py)
+#  Experiment files may override any key under the top-level `ekf3:`.
+#
+#  Measurement noise R and the odometry input noise are NOT set here: like
+#  robot_localization, the filter uses the `assumed` covariances of
+#  mct653_sim/config/sensor_noise.yaml (what the sensors REPORT).
+# =============================================================================
+ekf3:
+  x0: [0.0, 0.0, 0.0]          # robot spawns at the map origin facing East (known)
+  p0_std: [1.0e-3, 1.0e-3, 1.0e-3]   # [m, m, rad]  same as ekf_common.yaml P0 (1e-6 var)
+  q_pos: 1.0e-4                # [m^2/s]   unmodelled position random walk (= ekf_common.yaml)
+  q_yaw: 1.0e-4                # [rad^2/s] unmodelled heading random walk (= ekf_common.yaml)
+  use_imu_yaw: true            # true : predict with odometry yaw rate, correct theta with IMU yaw
+                               # false: gyro-only heading (predict with gyro z, no yaw update)

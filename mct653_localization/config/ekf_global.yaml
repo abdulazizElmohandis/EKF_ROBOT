@@ -1,0 +1,31 @@
+# =============================================================================
+#  ekf_global -- FULL FUSION (wheel odometry + IMU + GPS via navsat_transform)
+#  Loaded after ekf_common.yaml.
+#
+#  world_frame = map: estimates map -> base_footprint and publishes map -> odom
+#  (using ekf_local's odom -> base_footprint). Output: /ekf/global/odometry
+# =============================================================================
+world_frame: map
+publish_tf: true
+
+# Wait up to 0.1 s (sim time) for ekf_local's odom->base_footprint TF that
+# matches each measurement stamp. Without this, a measurement that arrives a
+# few ms before ekf_local publishes falls back to the latest TF (and warns).
+transform_timeout: 0.1
+
+# ---- Sensor 2: GPS position in the map frame (from navsat_transform) ----
+# Absolute x, y only (two_d_mode). Covariance = assumed GPS covariance
+# (NavSatFix.position_covariance, rotated into the map frame by navsat_transform).
+odom1: /gps/odometry
+odom1_config: [true,  true,  false,
+               false, false, false,
+               false, false, false,
+               false, false, false,
+               false, false, false]
+odom1_queue_size: 10
+odom1_nodelay: true
+odom1_differential: false
+odom1_relative: false
+# Mahalanobis gate for GPS updates. Disabled by default (very large) so that
+# innovation statistics (NIS) are not truncated; enable for outlier studies.
+odom1_pose_rejection_threshold: 1.0e6

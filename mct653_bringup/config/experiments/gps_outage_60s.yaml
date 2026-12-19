@@ -1,0 +1,6 @@
+# One GPS outage of 60 s starting 60 s after the robot starts driving.
+experiment_name: gps_outage_60s
+sensor_noise:
+  gps:
+    outages:
+      windows: [[60.0, 120.0]]

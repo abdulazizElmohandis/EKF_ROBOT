@@ -1,0 +1,176 @@
+<?xml version="1.0"?>
+<!--
+  MCT653 planar differential-drive robot.
+
+  Frames (REP-103 / REP-105):
+    base_footprint  ground-projected robot origin, midway between the two drive
+                    wheels; x forward, y left, z up. This is the frame the EKF
+                    estimates (base_link_frame in robot_localization).
+    base_link       rigid body origin, at wheel-axle height above base_footprint.
+    left/right_wheel_link, imu_link, gps_link   sensor/actuator frames.
+
+  All geometry comes from config/robot.yaml; the GPS datum from
+  config/gps_datum.yaml. Every Gazebo sensor here is NOISE-FREE on purpose:
+  noise is injected downstream by mct653_sim/sensor_noise (seeded, configurable).
+-->
+<robot name="mct653_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:property name="cfg"   value="${xacro.load_yaml('$(find mct653_description)/config/robot.yaml')}"/>
+  <xacro:property name="datum" value="${xacro.load_yaml('$(find mct653_description)/config/gps_datum.yaml')['datum']}"/>
+
+  <xacro:property name="ch" value="${cfg['chassis']}"/>
+  <xacro:property name="wh" value="${cfg['wheel']}"/>
+  <xacro:property name="cs" value="${cfg['caster']}"/>
+  <xacro:property name="rs" value="${cfg['raw_sensors']}"/>
+
+  <xacro:property name="wheel_r" value="${wh['radius']}"/>
+  <!-- caster centre in base_link (wheel axle height), lifted by ground_clearance -->
+  <xacro:property name="caster_z" value="${cs['radius'] - wheel_r + cs['ground_clearance']}"/>
+
+  <!-- ===================== inertia helpers ===================== -->
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12.0}" ixy="0" ixz="0"
+             iyy="${m*(x*x+z*z)/12.0}" iyz="0"
+             izz="${m*(x*x+y*y)/12.0}"/>
+  </xacro:macro>
+  <!-- solid cylinder whose axis is the link's local z -->
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertia ixx="${m*(3*r*r+h*h)/12.0}" ixy="0" ixz="0"
+             iyy="${m*(3*r*r+h*h)/12.0}" iyz="0"
+             izz="${m*r*r/2.0}"/>
+  </xacro:macro>
+
+  <material name="body_grey"><color rgba="0.55 0.57 0.60 1.0"/></material>
+  <material name="tyre_black"><color rgba="0.10 0.10 0.10 1.0"/></material>
+  <material name="imu_blue"><color rgba="0.10 0.30 0.90 1.0"/></material>
+  <material name="gps_red"><color rgba="0.90 0.15 0.15 1.0"/></material>
+
+  <!-- ===================== links ===================== -->
+  <!-- base_footprint has no inertia: avoids the KDL "root link with inertia" warning -->
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_r}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 ${ch['height']/2.0 - 0.05}" rpy="0 0 0"/>
+      <mass value="${ch['mass']}"/>
+      <xacro:box_inertia m="${ch['mass']}" x="${ch['length']}" y="${ch['width']}" z="${ch['height']}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 ${ch['height']/2.0 - 0.05}" rpy="0 0 0"/>
+      <geometry><box size="${ch['length']} ${ch['width']} ${ch['height']}"/></geometry>
+      <material name="body_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${ch['height']/2.0 - 0.05}" rpy="0 0 0"/>
+      <geometry><box size="${ch['length']} ${ch['width']} ${ch['height']}"/></geometry>
+    </collision>
+    <!-- Casters are frictionless collision spheres on the chassis: they carry
+         load but add no traction, so motion is governed by the two drive wheels
+         (pure differential-drive kinematics, no skid-steer slip). -->
+    <visual>
+      <origin xyz="${cs['x_offset']} 0 ${caster_z}" rpy="0 0 0"/>
+      <geometry><sphere radius="${cs['radius']}"/></geometry>
+      <material name="tyre_black"/>
+    </visual>
+    <collision>
+      <origin xyz="${cs['x_offset']} 0 ${caster_z}" rpy="0 0 0"/>
+      <geometry><sphere radius="${cs['radius']}"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="${-cs['x_offset']} 0 ${caster_z}" rpy="0 0 0"/>
+      <geometry><sphere radius="${cs['radius']}"/></geometry>
+      <material name="tyre_black"/>
+    </visual>
+    <collision>
+      <origin xyz="${-cs['x_offset']} 0 ${caster_z}" rpy="0 0 0"/>
+      <geometry><sphere radius="${cs['radius']}"/></geometry>
+    </collision>
+  </link>
+
+  <xacro:macro name="drive_wheel" params="side y_sign">
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel_link"/>
+      <origin xyz="0 ${y_sign*wh['separation']/2.0} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>   <!-- +rotation rolls the robot towards +x -->
+    </joint>
+    <link name="${side}_wheel_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <mass value="${wh['mass']}"/>
+        <xacro:cylinder_inertia m="${wh['mass']}" r="${wheel_r}" h="${wh['width']}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wh['width']}"/></geometry>
+        <material name="tyre_black"/>
+      </visual>
+      <!-- Sphere collision on purpose: ODE puts cylinder-plane contacts on the
+           tyre's outer rim edges, which makes the effective track
+           (separation + width) and causes ~11 % yaw-rate slip. A sphere gives
+           one contact point on the wheel mid-plane -> ideal diff-drive kinematics. -->
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><sphere radius="${wheel_r}"/></geometry>
+      </collision>
+    </link>
+    <gazebo reference="${side}_wheel_link">
+      <mu1>${wh['mu']}</mu1>
+      <mu2>${wh['mu']}</mu2>
+      <kp>1.0e6</kp>
+      <kd>100.0</kd>
+      <minDepth>0.001</minDepth>
+      <maxVel>1.0</maxVel>
+      <material>Gazebo/FlatBlack</material>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:drive_wheel side="left"  y_sign="1"/>
+  <xacro:drive_wheel side="right" y_sign="-1"/>
+
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${rs['imu_xyz'][0]} ${rs['imu_xyz'][1]} ${rs['imu_xyz'][2]}" rpy="0 0 0"/>
+  </joint>
+  <link name="imu_link">
+    <visual>
+      <geometry><box size="0.04 0.04 0.02"/></geometry>
+      <material name="imu_blue"/>
+    </visual>
+  </link>
+
+  <joint name="gps_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="gps_link"/>
+    <origin xyz="${rs['gps_xyz'][0]} ${rs['gps_xyz'][1]} ${rs['gps_xyz'][2]}" rpy="0 0 0"/>
+  </joint>
+  <link name="gps_link">
+    <visual>
+      <geometry><cylinder radius="0.04" length="0.02"/></geometry>
+      <material name="gps_red"/>
+    </visual>
+  </link>
+
+  <!-- ===================== Gazebo surface properties ===================== -->
+  <!-- Chassis + caster collisions are frictionless. NOTE: collisions must keep
+       their default (unnamed) URDF names, otherwise sdformat cannot apply this
+       block after base_link is lumped into base_footprint. -->
+  <gazebo reference="base_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+    <material>Gazebo/Grey</material>
+  </gazebo>
+  <gazebo reference="imu_link"><material>Gazebo/Blue</material></gazebo>
+  <gazebo reference="gps_link"><material>Gazebo/Red</material></gazebo>
+
+  <!-- ===================== Gazebo plugins (all NOISE-FREE) ===================== -->
+  <xacro:include filename="$(find mct653_description)/urdf/mct653_robot.gazebo.xacro"/>
+
+</robot>

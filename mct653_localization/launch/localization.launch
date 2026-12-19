@@ -1,0 +1,53 @@
+<!--
+  Localization layer.
+
+    ekf_local  (always)      : odom + IMU          -> /ekf/local/odometry,  TF odom->base_footprint
+    navsat_transform (gps)   : /sensors/noisy/gps  -> /gps/odometry (map frame)
+    ekf_global (gps)         : odom + IMU + GPS    -> /ekf/global/odometry, TF map->odom
+
+  Running both filters in the same run gives a PAIRED comparison: dead
+  reckoning and fusion see the identical noise realisation and trajectory.
+  use_gps:=false runs dead reckoning only.
+-->
+<launch>
+  <arg name="use_gps" default="true"/>
+  <arg name="config_dir" default="$(find mct653_localization)/config"/>
+  <!-- Optional launch-prefix for the filter nodes. replay.launch passes
+       mct653_bringup/scripts/wait_for.sh so the filters initialise only once
+       rosbag's (paused) /clock is valid, i.e. their timers never see a jump. -->
+  <arg name="node_prefix" default=""/>
+
+  <node name="ekf_local" pkg="robot_localization" type="ekf_localization_node" output="screen"
+        launch-prefix="$(arg node_prefix)">
+    <rosparam command="load" file="$(arg config_dir)/ekf_common.yaml"/>
+    <rosparam command="load" file="$(arg config_dir)/ekf_local.yaml"/>
+    <remap from="odometry/filtered" to="/ekf/local/odometry"/>
+    <remap from="set_pose" to="/ekf/local/set_pose"/>
+    <remap from="diagnostics" to="/diagnostics"/>
+  </node>
+
+  <group if="$(arg use_gps)">
+    <node name="navsat_transform" pkg="robot_localization" type="navsat_transform_node" output="screen"
+          launch-prefix="$(arg node_prefix)">
+      <rosparam command="load" file="$(arg config_dir)/navsat.yaml"/>
+      <rosparam command="load" file="$(find mct653_description)/config/gps_datum.yaml"/>
+      <remap from="imu/data" to="/sensors/noisy/imu"/>
+      <remap from="gps/fix" to="/sensors/noisy/gps"/>
+      <remap from="odometry/filtered" to="/ekf/global/odometry"/>
+      <remap from="odometry/gps" to="/gps/odometry"/>
+    </node>
+
+    <node name="ekf_global" pkg="robot_localization" type="ekf_localization_node" output="screen"
+          launch-prefix="$(arg node_prefix)">
+      <rosparam command="load" file="$(arg config_dir)/ekf_common.yaml"/>
+      <rosparam command="load" file="$(arg config_dir)/ekf_global.yaml"/>
+      <remap from="odometry/filtered" to="/ekf/global/odometry"/>
+      <remap from="set_pose" to="/ekf/global/set_pose"/>
+    </node>
+  </group>
+
+  <!-- Dead-reckoning only: map and odom coincide by construction (robot starts
+       at the map origin), so publish an identity map->odom for visualisation. -->
+  <node unless="$(arg use_gps)" name="map_to_odom_identity" pkg="tf2_ros"
+        type="static_transform_publisher" args="0 0 0 0 0 0 map odom"/>
+</launch>

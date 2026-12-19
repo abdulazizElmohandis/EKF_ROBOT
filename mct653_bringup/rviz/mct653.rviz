@@ -1,0 +1,144 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+    Property Tree Widget:
+      Expanded: ~
+    Splitter Ratio: 0.55
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz/Grid
+      Name: Grid (5 m)
+      Enabled: true
+      Reference Frame: map
+      Plane: XY
+      Plane Cell Count: 20
+      Cell Size: 5
+      Color: 160; 160; 164
+      Alpha: 0.4
+      Line Style:
+        Line Width: 0.03
+        Value: Lines
+      Normal Cell Count: 0
+      Offset: {X: 20, Y: 10, Z: 0}
+    - Class: rviz/RobotModel
+      Name: Robot (fused estimate)
+      Enabled: true
+      Robot Description: robot_description
+      Alpha: 1
+      Visual Enabled: true
+      Collision Enabled: false
+      TF Prefix: ""
+      Update Interval: 0
+    - Class: rviz/TF
+      Name: TF
+      Enabled: true
+      Show Arrows: false
+      Show Axes: true
+      Show Names: false
+      Marker Scale: 0.6
+      Frame Timeout: 15
+      Update Interval: 0
+    - Class: rviz/Path
+      Name: Reference path
+      Enabled: true
+      Topic: /trajectory/reference_path
+      Color: 120; 120; 120
+      Alpha: 0.8
+      Line Style: Lines
+      Line Width: 0.03
+      Buffer Length: 1
+      Pose Style: None
+    - Class: rviz/Path
+      Name: Ground truth
+      Enabled: true
+      Topic: /viz/path/ground_truth
+      Color: 20; 170; 60
+      Alpha: 1
+      Line Style: Billboards
+      Line Width: 0.06
+      Buffer Length: 1
+      Pose Style: None
+    - Class: rviz/Path
+      Name: Dead reckoning (ekf_local)
+      Enabled: true
+      Topic: /viz/path/dead_reckoning
+      Color: 245; 140; 20
+      Alpha: 1
+      Line Style: Billboards
+      Line Width: 0.05
+      Buffer Length: 1
+      Pose Style: None
+    - Class: rviz/Path
+      Name: EKF fusion (ekf_global)
+      Enabled: true
+      Topic: /viz/path/fused
+      Color: 30; 90; 230
+      Alpha: 1
+      Line Style: Billboards
+      Line Width: 0.05
+      Buffer Length: 1
+      Pose Style: None
+    - Class: rviz/Odometry
+      Name: GPS fixes (navsat)
+      Enabled: true
+      Topic: /gps/odometry
+      Keep: 400
+      Position Tolerance: 0.01
+      Angle Tolerance: 0.01
+      Shape:
+        Value: Axes
+        Axes Length: 0.25
+        Axes Radius: 0.08
+      Covariance:
+        Value: false
+    - Class: rviz/Odometry
+      Name: Fused covariance (1-sigma)
+      Enabled: true
+      Topic: /ekf/global/odometry
+      Keep: 1
+      Position Tolerance: 0.1
+      Angle Tolerance: 0.1
+      Shape:
+        Value: Arrow
+        Color: 30; 90; 230
+        Alpha: 1
+        Shaft Length: 0.6
+        Shaft Radius: 0.05
+        Head Length: 0.2
+        Head Radius: 0.12
+      Covariance:
+        Value: true
+        Position:
+          Value: true
+          Color: 30; 90; 230
+          Alpha: 0.35
+          Scale: 1
+        Orientation:
+          Value: false
+  Enabled: true
+  Global Options:
+    Background Color: 245; 245; 245
+    Fixed Frame: map
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz/MoveCamera
+    - Class: rviz/Interact
+  Value: true
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 45
+      Focal Point: {X: 15, Y: 7.5, Z: 0}
+      Pitch: 1.2
+      Yaw: 4.71
+      Target Frame: map
+      Name: Current View
+Window Geometry:
+  Displays:
+    collapsed: false
+  Height: 900
+  Width: 1500
+  X: 60
+  Y: 60

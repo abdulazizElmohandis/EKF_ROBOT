@@ -1,0 +1,6 @@
+# Assumed GPS std (0.3 m) much SMALLER than true (1.0 m): expect NEES/NIS >> dof.
+experiment_name: gps_cov_overconfident
+sensor_noise:
+  gps:
+    assumed:
+      horizontal_std: 0.3

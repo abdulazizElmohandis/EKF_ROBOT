@@ -1,0 +1,29 @@
+<!--
+  Starts Gazebo with the open-field world and spawns the MCT653 robot.
+
+  The robot is always spawned at the map origin with yaw = 0 (facing East).
+  Both EKFs are initialised to that same state, which is what makes the
+  odom-frame dead-reckoning estimate directly comparable to ground truth.
+-->
+<launch>
+  <arg name="world" default="$(find mct653_description)/worlds/open_field.world"/>
+  <arg name="gui"    default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="verbose" default="false"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name"   value="$(arg world)"/>
+    <arg name="paused"       value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="gui"          value="$(arg gui)"/>
+    <arg name="headless"     value="false"/>
+    <arg name="debug"        value="false"/>
+    <arg name="verbose"      value="$(arg verbose)"/>
+  </include>
+
+  <include file="$(find mct653_description)/launch/robot_description.launch"/>
+
+  <!-- z = small clearance; the robot settles onto its wheels within ~0.2 s -->
+  <node name="spawn_robot" pkg="gazebo_ros" type="spawn_model" output="log"
+        args="-urdf -param robot_description -model mct653_robot -x 0 -y 0 -z 0.01 -R 0 -P 0 -Y 0"/>
+</launch>

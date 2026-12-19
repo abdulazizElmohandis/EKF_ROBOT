@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<!--
+  Gazebo plugins for the MCT653 robot. Included by mct653_robot.urdf.xacro,
+  which defines the properties cfg / datum / rs / wh used here.
+
+  Layer 1 - GROUND TRUTH : /ground_truth/odom   (p3d, exact pose+twist in map)
+  Layer 2 - RAW SENSORS  : /sensors/raw/{odom,imu,gps}  (noise-free)
+  Layer 3 - NOISY        : produced by mct653_sim/sensor_noise (not here)
+
+  Note on link lumping: Gazebo merges links joined by fixed joints into their
+  parent, so base_link / imu_link / gps_link all become part of the Gazebo link
+  "base_footprint". Plugins therefore reference base_footprint as the body,
+  while publishing data in the correct ROS frame_id.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== Differential drive: actuation + noise-free wheel-encoder odometry ===== -->
+  <gazebo>
+    <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
+      <robotNamespace>/</robotNamespace>
+      <rosDebugLevel>na</rosDebugLevel>
+      <updateRate>${rs['odom_rate']}</updateRate>
+      <leftJoint>left_wheel_joint</leftJoint>
+      <rightJoint>right_wheel_joint</rightJoint>
+      <wheelSeparation>${wh['separation']}</wheelSeparation>
+      <wheelDiameter>${2.0*wh['radius']}</wheelDiameter>
+      <wheelTorque>${wh['torque']}</wheelTorque>
+      <wheelAcceleration>${wh['acceleration']}</wheelAcceleration>
+      <commandTopic>cmd_vel</commandTopic>
+      <odometryTopic>sensors/raw/odom</odometryTopic>
+      <odometryFrame>odom</odometryFrame>
+      <robotBaseFrame>base_footprint</robotBaseFrame>
+      <!-- integrate wheel joint velocities (a real encoder), not the world pose -->
+      <odometrySource>encoder</odometrySource>
+      <publishTf>1</publishTf>
+      <!-- odom->base_footprint TF belongs to the EKF, never to the simulator -->
+      <publishOdomTF>false</publishOdomTF>
+      <publishWheelTF>false</publishWheelTF>
+      <!-- /joint_states -> robot_state_publisher -> wheel TFs -->
+      <publishWheelJointState>true</publishWheelJointState>
+    </plugin>
+  </gazebo>
+
+  <!-- ===== Ground truth (exact, zero noise) ===== -->
+  <gazebo>
+    <plugin name="ground_truth" filename="libgazebo_ros_p3d.so">
+      <robotNamespace>/</robotNamespace>
+      <alwaysOn>true</alwaysOn>
+      <updateRate>${rs['ground_truth_rate']}</updateRate>
+      <bodyName>base_footprint</bodyName>
+      <topicName>ground_truth/odom</topicName>
+      <!-- Gazebo world == ROS map frame (ENU at the GPS datum) -->
+      <frameName>map</frameName>
+      <gaussianNoise>0.0</gaussianNoise>
+      <xyzOffsets>0 0 0</xyzOffsets>
+      <rpyOffsets>0 0 0</rpyOffsets>
+    </plugin>
+  </gazebo>
+
+  <!-- ===== IMU (noise-free; absolute orientation w.r.t. ENU world) ===== -->
+  <gazebo reference="imu_link">
+    <gravity>true</gravity>
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>${rs['imu_rate']}</update_rate>
+      <visualize>false</visualize>
+      <plugin name="imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <robotNamespace>/</robotNamespace>
+        <topicName>sensors/raw/imu</topicName>
+        <bodyName>imu_link</bodyName>
+        <frameName>imu_link</frameName>
+        <updateRateHZ>${rs['imu_rate']}</updateRateHZ>
+        <gaussianNoise>0.0</gaussianNoise>
+        <xyzOffset>0 0 0</xyzOffset>
+        <rpyOffset>0 0 0</rpyOffset>
+        <!-- false: orientation is reported w.r.t. the world (ENU), like an AHRS
+             with magnetometer. Required for navsat_transform heading. -->
+        <initialOrientationAsReference>false</initialOrientationAsReference>
+      </plugin>
+      <pose>0 0 0 0 0 0</pose>
+    </sensor>
+  </gazebo>
+
+  <!-- ===== GNSS receiver (noise-free) ===== -->
+  <gazebo>
+    <plugin name="gps" filename="libhector_gazebo_ros_gps.so">
+      <robotNamespace>/</robotNamespace>
+      <updateRate>${rs['gps_rate']}</updateRate>
+      <bodyName>base_footprint</bodyName>
+      <frameId>gps_link</frameId>
+      <topicName>sensors/raw/gps</topicName>
+      <velocityTopicName>sensors/raw/gps_velocity</velocityTopicName>
+      <referenceLatitude>${datum[0]}</referenceLatitude>
+      <referenceLongitude>${datum[1]}</referenceLongitude>
+      <!-- hector convention: 90 deg makes Gazebo +x = East, +y = North (ENU) -->
+      <referenceHeading>90.0</referenceHeading>
+      <referenceAltitude>0.0</referenceAltitude>
+      <offset>0 0 0</offset>
+      <drift>0 0 0</drift>
+      <driftFrequency>0 0 0</driftFrequency>
+      <gaussianNoise>0 0 0</gaussianNoise>
+      <velocityOffset>0 0 0</velocityOffset>
+      <velocityDrift>0 0 0</velocityDrift>
+      <velocityDriftFrequency>0 0 0</velocityDriftFrequency>
+      <velocityGaussianNoise>0 0 0</velocityGaussianNoise>
+      <scaleError>1 1 1</scaleError>
+      <velocityScaleError>1 1 1</velocityScaleError>
+    </plugin>
+  </gazebo>
+
+</robot>

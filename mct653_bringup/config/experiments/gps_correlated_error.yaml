@@ -1,0 +1,10 @@
+# Realistic, time-correlated GNSS error: 1 m Gauss-Markov bias (tau = 60 s) on
+# top of 1 m white noise. The EKF assumes white noise of the same total
+# variance (sqrt(1^2 + 1^2) = 1.41 m) -- a common, slightly wrong assumption.
+experiment_name: gps_correlated_error
+sensor_noise:
+  gps:
+    bias_std: 1.0
+    bias_tau: 60.0
+    assumed:
+      horizontal_std: 1.41

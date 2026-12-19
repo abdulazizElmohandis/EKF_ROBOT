@@ -1,0 +1,36 @@
+<!--
+  rosbag recording profiles (single place where recorded topics are defined).
+
+  profile:=reference  Stage-1 reference bag: everything needed to re-run the
+                      estimation pipeline offline (ground truth + RAW sensors).
+                      TF is deliberately NOT recorded (robot_state_publisher
+                      regenerates it from the URDF + /joint_states on replay).
+  profile:=results    Complete experiment record: ground truth, raw and noisy
+                      sensors, outage flags, navsat output, both EKFs, TF,
+                      diagnostics and the parameter snapshots.
+-->
+<launch>
+  <arg name="profile" default="results"/>
+  <arg name="bag" doc="Output bag path (absolute)"/>
+
+  <arg name="reference_topics" value="
+      /ground_truth/odom
+      /sensors/raw/odom /sensors/raw/imu /sensors/raw/gps /sensors/raw/gps_velocity
+      /joint_states /cmd_vel
+      /experiment/start_time /experiment/done
+      /trajectory/reference_path /reference/params"/>
+
+  <arg name="estimation_topics" value="
+      /sensors/noisy/odom /sensors/noisy/imu /sensors/noisy/gps /sensors/gps/outage_status
+      /gps/odometry /ekf/local/odometry /ekf/global/odometry
+      /experiment/params /tf /tf_static /diagnostics"/>
+
+  <!-- wait_for.sh: start recording only once simulation time is valid -->
+  <node if="$(eval profile == 'reference')" name="recorder" pkg="rosbag" type="record"
+        launch-prefix="$(find mct653_bringup)/scripts/wait_for.sh"
+        args="--lz4 -O $(arg bag) $(arg reference_topics)"/>
+
+  <node if="$(eval profile == 'results')" name="recorder" pkg="rosbag" type="record"
+        launch-prefix="$(find mct653_bringup)/scripts/wait_for.sh"
+        args="--lz4 -O $(arg bag) $(arg reference_topics) $(arg estimation_topics)"/>
+</launch>

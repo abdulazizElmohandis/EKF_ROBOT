@@ -1,0 +1,18 @@
+# Boustrophedon field-coverage pattern (the default MCT653 test trajectory).
+# Rows run East (+x) and are stacked North (+y), with semicircular headland turns.
+# Length = num_rows*row_length + (num_rows-1)*pi*row_spacing/2  (~144 m, ~290 s)
+type: lawnmower
+lawnmower:
+  row_length: 30.0        # [m]
+  row_spacing: 5.0        # [m] (turn radius = row_spacing / 2)
+  num_rows: 4
+# ---- common to all trajectory types ----
+start_delay: 5.0          # [s sim] wait after ground truth appears (EKFs settle at rest)
+control_rate: 50.0        # [Hz]
+post_done_duration: 3.0   # [s sim] keep recording, robot stopped, after the goal
+exit_on_done: true        # end the run (node is required=true in the launch files)
+controller:               # pure pursuit on ground truth
+  speed: 0.5              # [m/s] nominal forward speed
+  lookahead: 1.0          # [m]
+  max_angular_speed: 0.8  # [rad/s]
+  goal_tolerance: 0.3     # [m]

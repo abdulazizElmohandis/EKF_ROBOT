@@ -1,0 +1,3 @@
+# Baseline: default noise (mct653_sim/config/sensor_noise.yaml), GPS at 1 Hz,
+# no outages, assumed covariances == true noise (consistent filter).
+experiment_name: baseline

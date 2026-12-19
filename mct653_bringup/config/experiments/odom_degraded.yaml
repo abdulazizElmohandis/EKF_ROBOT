@@ -1,0 +1,12 @@
+# Poor wheel odometry: 2.5x random wheel-speed noise and +/-1 % tyre-radius
+# calibration errors (systematic drift + heading-rate bias).
+experiment_name: odom_degraded
+sensor_noise:
+  odom:
+    wheel_speed_noise_std: 0.05
+    scale_error_std: 0.0           # use the fixed errors below instead of random ones
+    left_scale_error: 0.01
+    right_scale_error: -0.01
+    assumed:
+      vx_std: 0.0370     # sqrt((0.05/sqrt2)^2 + slip part 0.0106); scale errors are NOT included
+      wz_std: 0.1231     # sqrt((sqrt2*0.05/0.6)^2 + slip part 0.0354)

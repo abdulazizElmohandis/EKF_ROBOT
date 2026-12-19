@@ -1,0 +1,60 @@
+<!--
+  STAGE 2 - run one experiment offline on a reference bag (no Gazebo).
+
+  reference bag (ground truth + raw sensors) -> sensor_noise(seed, experiment)
+  -> navsat_transform + ekf_local + ekf_global -> results bag.
+
+  Every run on the same reference bag sees the bit-identical trajectory and
+  raw measurements; only the injected noise (seed) and the experiment
+  parameters change. The run ends when the bag finishes playing.
+
+  Usually invoked via:  rosrun mct653_bringup run_experiment.py run ...
+-->
+<launch>
+  <arg name="reference_bag" doc="Stage-1 reference bag"/>
+  <arg name="bag" doc="Output results bag path (absolute)"/>
+  <arg name="experiment" default="$(find mct653_bringup)/config/experiments/baseline.yaml"/>
+  <arg name="seed" default="-1"/>
+  <arg name="use_gps" default="true"/>
+  <arg name="rate" default="1.0" doc="Playback speed factor"/>
+  <arg name="rviz" default="false"/>
+
+  <param name="use_sim_time" value="true"/>
+
+  <include file="$(find mct653_description)/launch/robot_description.launch"/>
+  <include file="$(find mct653_sim)/launch/sensor_noise.launch">
+    <arg name="seed" value="$(arg seed)"/>
+  </include>
+  <include file="$(find mct653_localization)/launch/localization.launch">
+    <arg name="use_gps" value="$(arg use_gps)"/>
+    <arg name="node_prefix" value="$(find mct653_bringup)/scripts/wait_for.sh"/>
+  </include>
+
+  <!-- Experiment overrides: loaded LAST so they take precedence over defaults. -->
+  <rosparam command="load" file="$(arg experiment)"/>
+
+  <node name="param_snapshot" pkg="mct653_bringup" type="param_snapshot.py"/>
+  <include file="$(find mct653_bringup)/launch/record.launch">
+    <arg name="profile" value="results"/>
+    <arg name="bag" value="$(arg bag)"/>
+  </include>
+
+  <include if="$(arg rviz)" file="$(find mct653_bringup)/launch/rviz.launch"/>
+
+  <!-- Playback starts PAUSED (it publishes a frozen /clock at the bag start).
+       start_when_ready resumes it once every processing node and the recorder
+       are up, so no node misses data and no timer sees a time jump. -->
+  <node name="player" pkg="rosbag" type="play" required="true"
+        args="--clock --pause -q -r $(arg rate) $(arg reference_bag)"/>
+
+  <node name="start_when_ready" pkg="mct653_bringup" type="start_when_ready.py" output="screen">
+    <param name="mode" value="rosbag"/>
+    <param name="pause_service" value="/player/pause_playback"/>
+    <rosparam if="$(arg use_gps)" param="wait_for_nodes">
+      [robot_state_publisher, sensor_noise, ekf_local, navsat_transform, ekf_global, recorder, param_snapshot]
+    </rosparam>
+    <rosparam unless="$(arg use_gps)" param="wait_for_nodes">
+      [robot_state_publisher, sensor_noise, ekf_local, recorder, param_snapshot]
+    </rosparam>
+  </node>
+</launch>

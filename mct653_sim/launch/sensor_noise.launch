@@ -1,0 +1,16 @@
+<!--
+  Noise-injection layer: /sensors/raw/* -> /sensors/noisy/* (+ outage status).
+  Requires the /robot geometry parameters (mct653_description/robot_description.launch).
+  Experiment overrides are applied by the top-level launch files (mct653_bringup).
+-->
+<launch>
+  <arg name="seed" default="-1" doc="Master seed; -1 keeps the value from the config file"/>
+  <arg name="noise_config"  default="$(find mct653_sim)/config/sensor_noise.yaml"/>
+  <arg name="outage_config" default="$(find mct653_sim)/config/gps_outages.yaml"/>
+
+  <node name="sensor_noise" pkg="mct653_sim" type="sensor_noise_node.py" output="screen">
+    <rosparam command="load" file="$(arg noise_config)"/>
+    <rosparam command="load" ns="gps/outages" file="$(arg outage_config)"/>
+    <param name="seed_override" value="$(arg seed)"/>
+  </node>
+</launch>

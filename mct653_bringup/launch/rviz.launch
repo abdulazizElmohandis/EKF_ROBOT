@@ -1,0 +1,12 @@
+<!-- RViz with path overlays: reference (grey), ground truth (green),
+     dead reckoning (orange), EKF fusion (blue), GPS fixes (red). -->
+<launch>
+  <node name="path_visualizer" pkg="mct653_sim" type="path_visualizer.py">
+    <rosparam param="sources">
+      - {topic: /ground_truth/odom,   path_topic: /viz/path/ground_truth}
+      - {topic: /ekf/local/odometry,  path_topic: /viz/path/dead_reckoning, frame_override: map}
+      - {topic: /ekf/global/odometry, path_topic: /viz/path/fused}
+    </rosparam>
+  </node>
+  <node name="rviz" pkg="rviz" type="rviz" args="-d $(find mct653_bringup)/rviz/mct653.rviz"/>
+</launch>

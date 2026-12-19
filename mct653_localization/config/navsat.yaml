@@ -1,0 +1,23 @@
+# =============================================================================
+#  navsat_transform_node: NavSatFix (lat/lon) -> nav_msgs/Odometry in map frame
+#
+#  The datum (map origin) is loaded separately from
+#  mct653_description/config/gps_datum.yaml -- the same file the Gazebo GPS
+#  plugin uses -- so simulator and estimator share one origin by construction.
+# =============================================================================
+frequency: 30.0
+delay: 0.0
+
+# Exact local ENU (GeographicLib LocalCartesian) instead of UTM. UTM grid
+# north differs from true north by the meridian convergence (~1 deg at this
+# datum), which would show up as a systematic, speed-dependent GPS error.
+use_local_cartesian: true
+
+wait_for_datum: true             # use the fixed datum instead of the first fix
+use_odometry_yaw: false
+magnetic_declination_radians: 0.0  # simulated IMU yaw is already true-ENU
+yaw_offset: 0.0                  # IMU reports 0 when facing East (REP-103)
+zero_altitude: true              # planar problem
+broadcast_cartesian_transform: false   # keep the TF tree map -> odom -> base_footprint
+publish_filtered_gps: false
+transform_timeout: 0.1        # [s] wait for the matching map->base_footprint TF

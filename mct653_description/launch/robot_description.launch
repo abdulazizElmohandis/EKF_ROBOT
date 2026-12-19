@@ -1,0 +1,16 @@
+<!--
+  Loads the robot model and geometry parameters and starts robot_state_publisher.
+  Used both in live Gazebo runs and in bag-replay runs (no simulator needed).
+-->
+<launch>
+  <arg name="model" default="$(find mct653_description)/urdf/mct653_robot.urdf.xacro"/>
+
+  <param name="robot_description" command="$(find xacro)/xacro $(arg model)"/>
+  <!-- geometry for nodes that need it (e.g. wheel separation for odometry noise) -->
+  <rosparam command="load" ns="robot" file="$(find mct653_description)/config/robot.yaml"/>
+
+  <!-- Static frames + wheel frames from /joint_states (published by the diff-drive plugin) -->
+  <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher">
+    <param name="publish_frequency" value="50.0"/>
+  </node>
+</launch>

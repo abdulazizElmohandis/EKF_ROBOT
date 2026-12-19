@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>mct653_localization</name>
+  <version>1.0.0</version>
+  <description>
+    robot_localization configuration for MCT653: dead-reckoning EKF (odom + IMU),
+    GPS-fused EKF (odom + IMU + GPS) and navsat_transform for a planar robot.
+  </description>
+  <maintainer email="abdulaziz@todo.todo">abdulaziz</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>mct653_description</exec_depend>
+</package>
